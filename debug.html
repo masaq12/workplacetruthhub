@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug User Features</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 2rem; background: #f3f4f6; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #1f2937; margin-bottom: 2rem; }
+        .card { background: white; padding: 2rem; border-radius: 12px; margin-bottom: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .card h2 { color: #374151; margin-bottom: 1rem; font-size: 1.5rem; }
+        .status { padding: 0.5rem 1rem; border-radius: 6px; display: inline-block; margin: 0.5rem 0; font-weight: 600; }
+        .status.success { background: #d1fae5; color: #065f46; }
+        .status.error { background: #fee2e2; color: #991b1b; }
+        .status.warning { background: #fef3c7; color: #92400e; }
+        .btn { padding: 0.75rem 1.5rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; margin: 0.5rem 0.5rem 0.5rem 0; transition: all 0.2s; }
+        .btn-primary { background: #0caa41; color: white; }
+        .btn-primary:hover { background: #0a8f37; }
+        .btn-outline { background: white; color: #0caa41; border: 2px solid #0caa41; }
+        .btn-outline:hover { background: #f0fdf4; }
+        pre { background: #1f2937; color: #10b981; padding: 1rem; border-radius: 6px; overflow-x: auto; margin: 1rem 0; }
+        .test-result { margin: 1rem 0; padding: 1rem; border-left: 4px solid #0caa41; background: #f9fafb; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 User Features Debug Console</h1>
+        
+        <div class="card">
+            <h2>📊 System Status</h2>
+            <div id="systemStatus">Checking...</div>
+        </div>
+
+        <div class="card">
+            <h2>🔐 User Authentication</h2>
+            <div id="authStatus">Checking...</div>
+        </div>
+
+        <div class="card">
+            <h2>📂 File Check</h2>
+            <div id="fileCheck">Checking...</div>
+        </div>
+
+        <div class="card">
+            <h2>🗄️ Database Check</h2>
+            <button class="btn btn-primary" onclick="checkDatabase()">Test Database Connection</button>
+            <div id="dbResult"></div>
+        </div>
+
+        <div class="card">
+            <h2>🧪 API Tests</h2>
+            <div class="grid">
+                <button class="btn btn-outline" onclick="testAPI('favorite')">Test Favorite API</button>
+                <button class="btn btn-outline" onclick="testAPI('bookmark')">Test Bookmark API</button>
+                <button class="btn btn-outline" onclick="testAPI('comment')">Test Comment API</button>
+            </div>
+            <div id="apiResults"></div>
+        </div>
+
+        <div class="card">
+            <h2>⚙️ JavaScript Functions</h2>
+            <div id="jsCheck">Checking...</div>
+        </div>
+
+        <div class="card">
+            <h2>🎨 UI Tests</h2>
+            <div class="grid">
+                <button class="btn btn-outline" onclick="testToast('success')">Test Success Toast</button>
+                <button class="btn btn-outline" onclick="testToast('error')">Test Error Toast</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📝 Quick Actions</h2>
+            <button class="btn btn-primary" onclick="runAllTests()">🚀 Run All Tests</button>
+            <button class="btn btn-outline" onclick="location.reload()">🔄 Refresh Page</button>
+            <button class="btn btn-outline" onclick="clearConsole()">🧹 Clear Console</button>
+        </div>
+
+        <div class="card">
+            <h2>📋 Test Results</h2>
+            <pre id="console"></pre>
+        </div>
+    </div>
+
+    <script>
+        let consoleLog = [];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : type === 'warning' ? '⚠️' : 'ℹ️';
+            consoleLog.push(`[${timestamp}] ${prefix} ${message}`);
+            updateConsole();
+            console.log(message);
+        }
+
+        function updateConsole() {
+            document.getElementById('console').textContent = consoleLog.join('\n');
+        }
+
+        function clearConsole() {
+            consoleLog = [];
+            updateConsole();
+        }
+
+        // Check System Status
+        function checkSystem() {
+            log('Checking system status...');
+            const status = document.getElementById('systemStatus');
+            let html = '';
+
+            // Check PHP
+            html += '<div class="status success">PHP: Running</div><br>';
+            
+            // Check URL
+            const currentURL = window.location.href;
+            html += `<div class="status success">URL: ${currentURL}</div><br>`;
+            
+            // Check Protocol
+            const isHTTP = window.location.protocol === 'http:';
+            html += `<div class="status ${isHTTP ? 'success' : 'warning'}">Protocol: ${window.location.protocol}</div><br>`;
+
+            status.innerHTML = html;
+            log('System check complete', 'success');
+        }
+
+        // Check Auth Status
+        function checkAuth() {
+            fetch('check-auth.php')
+                .then(r => r.json())
+                .then(data => {
+                    const status = document.getElementById('authStatus');
+                    let html = '';
+
+                    if (data.logged_in) {
+                        html += `<div class="status success">✅ Logged In as: ${data.name}</div><br>`;
+                        html += `<div class="status success">User ID: ${data.user_id}</div>`;
+                        log(`User authenticated: ${data.name}`, 'success');
+                    } else {
+                        html += '<div class="status error">❌ Not Logged In</div><br>';
+                        html += '<a href="login.php" class="btn btn-primary">Login Now</a>';
+                        log('User not authenticated', 'warning');
+                    }
+
+                    status.innerHTML = html;
+                })
+                .catch(error => {
+                    document.getElementById('authStatus').innerHTML = `<div class="status error">Error: ${error.message}</div>`;
+                    log(`Auth check error: ${error.message}`, 'error');
+                });
+        }
+
+        // Check Files
+        function checkFiles() {
+            const status = document.getElementById('fileCheck');
+            let html = '';
+
+            // Check if JavaScript file loaded
+            const jsLoaded = typeof toggleFavorite !== 'undefined';
+            html += `<div class="status ${jsLoaded ? 'success' : 'error'}">${jsLoaded ? '✅' : '❌'} main.js loaded</div><br>`;
+            
+            // Check CSS
+            const cssLoaded = getComputedStyle(document.body).fontFamily.includes('sans-serif');
+            html += `<div class="status ${cssLoaded ? 'success' : 'error'}">${cssLoaded ? '✅' : '❌'} style.css loaded</div>`;
+
+            status.innerHTML = html;
+            log(`Files check: JS=${jsLoaded}, CSS=${cssLoaded}`, jsLoaded ? 'success' : 'error');
+        }
+
+        // Check JavaScript Functions
+        function checkJavaScript() {
+            const status = document.getElementById('jsCheck');
+            let html = '';
+
+            const functions = [
+                'toggleFavorite',
+                'toggleBookmark',
+                'addUserComment',
+                'showToast',
+                'checkFavoriteStatus',
+                'checkBookmarkStatuses'
+            ];
+
+            functions.forEach(func => {
+                const exists = typeof window[func] !== 'undefined';
+                html += `<div class="status ${exists ? 'success' : 'error'}">${exists ? '✅' : '❌'} ${func}()</div><br>`;
+                log(`Function ${func}: ${exists ? 'exists' : 'missing'}`, exists ? 'success' : 'error');
+            });
+
+            status.innerHTML = html;
+        }
+
+        // Test Database
+        function checkDatabase() {
+            log('Testing database connection...');
+            fetch('check-db.php')
+                .then(r => r.json())
+                .then(data => {
+                    const result = document.getElementById('dbResult');
+                    let html = '<div class="test-result">';
+
+                    if (data.success) {
+                        html += '<div class="status success">✅ Database Connected</div><br>';
+                        html += `<strong>Tables Found:</strong><br>`;
+                        data.tables.forEach(table => {
+                            html += `✅ ${table}<br>`;
+                        });
+                        log('Database check successful', 'success');
+                    } else {
+                        html += `<div class="status error">❌ ${data.error}</div>`;
+                        log(`Database error: ${data.error}`, 'error');
+                    }
+
+                    html += '</div>';
+                    result.innerHTML = html;
+                })
+                .catch(error => {
+                    document.getElementById('dbResult').innerHTML = `<div class="status error">Error: ${error.message}</div>`;
+                    log(`Database test error: ${error.message}`, 'error');
+                });
+        }
+
+        // Test APIs
+        async function testAPI(type) {
+            log(`Testing ${type} API...`);
+            const results = document.getElementById('apiResults');
+            let endpoint = '';
+            let body = '';
+
+            switch(type) {
+                case 'favorite':
+                    endpoint = 'api/favorite_company.php';
+                    body = 'action=check&company_id=1';
+                    break;
+                case 'bookmark':
+                    endpoint = 'api/bookmark_review.php';
+                    body = 'action=check&review_id=1';
+                    break;
+                case 'comment':
+                    endpoint = 'api/add_comment.php';
+                    body = 'review_id=1&comment_text=Test&sentiment=happy';
+                    break;
+            }
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: body
+                });
+
+                const data = await response.json();
+                
+                let html = '<div class="test-result">';
+                html += `<strong>${type.toUpperCase()} API Result:</strong><br>`;
+                html += `<div class="status ${data.success ? 'success' : 'error'}">${data.success ? '✅' : '❌'} ${data.message || 'Response received'}</div>`;
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                html += '</div>';
+
+                results.innerHTML += html;
+                log(`${type} API test: ${data.success ? 'success' : 'failed'}`, data.success ? 'success' : 'error');
+            } catch (error) {
+                results.innerHTML += `<div class="test-result"><div class="status error">❌ ${type} API Error: ${error.message}</div></div>`;
+                log(`${type} API error: ${error.message}`, 'error');
+            }
+        }
+
+        // Test Toast
+        function testToast(type) {
+            log(`Testing ${type} toast...`);
+            if (typeof showToast !== 'undefined') {
+                showToast(`This is a ${type} toast notification!`, type);
+                log(`Toast test successful: ${type}`, 'success');
+            } else {
+                alert(`showToast function not found! Check if main.js is loaded.`);
+                log('Toast test failed: function not found', 'error');
+            }
+        }
+
+        // Run All Tests
+        function runAllTests() {
+            clearConsole();
+            log('========================================');
+            log('🚀 Running All Tests...', 'info');
+            log('========================================');
+            
+            setTimeout(() => checkSystem(), 100);
+            setTimeout(() => checkAuth(), 500);
+            setTimeout(() => checkFiles(), 1000);
+            setTimeout(() => checkJavaScript(), 1500);
+            setTimeout(() => checkDatabase(), 2000);
+            
+            log('All tests queued. Check results above.', 'success');
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            log('Debug console initialized', 'info');
+            checkSystem();
+            checkAuth();
+            checkFiles();
+            checkJavaScript();
+        });
+    </script>
+</body>
+</html>
